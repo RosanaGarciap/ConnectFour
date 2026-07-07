@@ -1,0 +1,122 @@
+@inject GameState State
+
+<div style="--board-bg: @boardColor; --player1: @player1Color; --player2: @player2Color;">
+
+    <label for="boardColor">Board Color:</label>
+    <select class="color-config" @bind="boardColor">
+        <option value="#1f2937">Dark</option>
+        <option value="#123456">Blue ocean</option>
+    </select>
+    <label for="player1Color">Player 1 Color:</label>
+    <select class="color-config" @bind="player1Color">
+        <option value="red">Red</option>
+        <option value="yellow">Yellow</option>
+        <option value="blue">Blue</option>
+    </select>
+    <label for="player2Color">Player 2 Color:</label>
+    
+@if (player1Color == player2Color){
+    <select class="color-config" @bind="player2Color">
+        <option value="red">Red</option>
+        <option value="yellow">Yellow</option>
+        <option value="blue">Blue</option>
+    </select>
+    <div >
+        <span style="display: block;" class="alert alert-danger">@errorcolorselect</span>
+    </div>
+    
+}
+else{
+    <select class="color-config" @bind="player2Color">
+        <option value="red">Red</option>
+        <option value="yellow">Yellow</option>
+        <option value="blue">Blue</option>
+    </select>
+    <br><br>
+
+    <nav>
+        @for (byte i = 0; i < 7; i++)
+        {
+            var col = i;
+            <span title="Click to play a piece" @onclick="() => PlayPiece(col)">🔽</span>
+        }
+    </nav>
+}
+
+    <article>
+        @winnerMessage  <button style="@ResetStyle" @onclick="ResetGame">Reset the game</button>
+        <br />
+
+    @if (!string.IsNullOrEmpty(errorMessage)){
+        <span class="alert alert-danger">@errorMessage</span>
+    }   
+    @if (!string.IsNullOrEmpty(CurrentTurn)){
+        <span class="alert alert-info">@CurrentTurn</span>
+    }
+    </article>
+    <div>
+    <div class="board">
+        @for (var i = 0; i < 42; i++)
+        {
+            <span class="container">
+                <span></span>
+            </span>
+        }
+    </div>
+        @for (var i = 0; i < 42; i++)
+        {
+        <span class="@pieces[i]"></span>
+        }
+    </div>
+</div>
+
+@code {
+
+    private string[] pieces = new string[42];
+    private string winnerMessage = string.Empty;
+    private string errorMessage = string.Empty;
+    private string errorcolorselect = "Color cannot be the same for both players. Please select a different color for Player 2.";
+    private string boardColor = "#1f2937";
+    private string player1Color = "red";
+    private string player2Color = "yellow";
+
+    private string CurrentTurn => (winnerMessage == string.Empty) ? $"Player {State.PlayerTurn}'s Turn" : "";
+    private string ResetStyle => (winnerMessage == string.Empty) ? "display: none;" : "";
+
+    protected override void OnInitialized()
+    {
+        State.ResetBoard();
+    
+    }
+    private void PlayPiece(byte col)
+    {
+    errorMessage = string.Empty;
+    try
+    {
+        var player = State.PlayerTurn;
+        var turn = State.CurrentTurn;
+        var landingRow = State.PlayPiece(col);
+        pieces[turn] = $"player{player} col{col} drop{landingRow}";
+    }
+    catch (ArgumentException ex)
+    {
+        errorMessage = ex.Message;
+    }
+
+    winnerMessage = State.CheckForWin() switch
+    {
+        GameState.WinState.Player1_Wins => "Player 1 Wins!",
+        GameState.WinState.Player2_Wins => "Player 2 Wins!",
+        GameState.WinState.Tie => "It's a tie!",
+        _ => ""
+    };
+
+   } 
+    void ResetGame()
+    {
+        State.ResetBoard();
+        winnerMessage = string.Empty;
+        errorMessage = string.Empty;
+        pieces = new string[42];
+    }
+}
